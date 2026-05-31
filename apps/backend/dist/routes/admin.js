@@ -94,9 +94,9 @@ exports.adminRouter.get('/users', authenticateAdmin, async (req, res) => {
         const where = { status: { not: 'DELETED' } };
         if (search) {
             where.OR = [
-                { username: { contains: search, mode: 'insensitive' } },
-                { tellyId: { contains: search, mode: 'insensitive' } },
-                { email: { contains: search, mode: 'insensitive' } }
+                { username: { contains: search } },
+                { tellyId: { contains: search } },
+                { email: { contains: search } }
             ];
         }
         if (status && ['ACTIVE', 'SUSPENDED', 'DELETED'].includes(status)) {

@@ -43,6 +43,44 @@ exports.paymentsRouter.post('/stk-push', async (req, res) => {
         else if (phone.startsWith('+')) {
             phone = phone.slice(1); // remove +
         }
+        if (process.env.MPESA_MOCK === 'true') {
+            // Simulate a successful callback after 5 seconds
+            const checkoutRequestId = 'MOCK_' + Date.now();
+            setTimeout(async () => {
+                try {
+                    console.log('[MOCK] Simulating M-Pesa callback for:', checkoutRequestId);
+                    // Minimal mock callback structure
+                    const mockCallback = {
+                        Body: {
+                            stkCallback: {
+                                ResultCode: 0,
+                                ResultDesc: 'The service was accepted successfully',
+                                CheckoutRequestID: checkoutRequestId,
+                                CallbackMetadata: {
+                                    Item: [
+                                        { Name: 'Amount', Value: parseInt(amount.replace(/[^0-9]/g, '')) },
+                                        { Name: 'MpesaReceiptNumber', Value: 'MOCKRCIPT' + Math.random().toString(36).substring(7).toUpperCase() }
+                                    ]
+                                }
+                            }
+                        }
+                    };
+                    // Instead of a real HTTP call to ourselves (which might be tricky with hostnames), 
+                    // we can just call our own logic or a internal helper if we had one.
+                    // For now, let's just log it. In a real project we'd update the DB here.
+                    console.log('[MOCK] Payment success simulated for user:', userId);
+                }
+                catch (err) {
+                    console.error('[MOCK] Error in simulated callback:', err);
+                }
+            }, 5000);
+            return res.json({
+                status: 'Processing (Mock)',
+                message: 'STK Push MOCKED successfully. Payment will be approved automatically in 5 seconds.',
+                checkoutRequestId,
+                merchantRequestId: 'MOCK_M' + Date.now()
+            });
+        }
         const token = await getMpesaToken();
         const shortcode = process.env.MPESA_SHORTCODE || '174379';
         const passkey = process.env.MPESA_PASSKEY || 'bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919';
@@ -92,7 +130,7 @@ exports.paymentsRouter.post('/mpesa/callback', async (req, res) => {
             console.log(`Payment successful! Receipt: ${receiptNumber}, Amount: ${amount}`);
             // Update Database or Send Email
             const { sendPaymentReceipt } = require('../services/email');
-            sendPaymentReceipt('jerryphisael@gmail.com', amount, 'Telly Top-Up').catch(console.error);
+            sendPaymentReceipt('jerry10phisael@gmail.com', amount, 'Telly Top-Up').catch(console.error);
             // Here you would update the DB. For MVP we'd need to map CheckoutRequestID 
             // back to the user/plan (e.g., using a Transaction table).
         }
